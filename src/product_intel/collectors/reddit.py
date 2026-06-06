@@ -106,7 +106,9 @@ class RedditCollector:
             return None
 
     def _safe_int(self, value: object) -> int:
+        if isinstance(value, bool):
+            return 0
         try:
             return int(value)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return 0

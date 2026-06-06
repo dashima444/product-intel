@@ -153,3 +153,18 @@ def test_reddit_collector_defaults_malformed_engagement_to_zero():
     assert len(signals) == 1
     assert signals[0].score == 0
     assert signals[0].comments_count == 0
+
+
+def test_reddit_collector_defaults_infinite_engagement_to_zero():
+    session = FakeSession(listing(post(score=float("inf"), num_comments=float("inf"))))
+    collector = RedditCollector(
+        reddit_config=reddit_config(),
+        session=session,
+        now=datetime(2026, 6, 6, 12, 0, tzinfo=timezone.utc),
+    )
+
+    signals = collector.collect_category(category())
+
+    assert len(signals) == 1
+    assert signals[0].score == 0
+    assert signals[0].comments_count == 0
