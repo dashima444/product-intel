@@ -25,6 +25,11 @@ class FakeCollector:
         ]
 
 
+class FailingCollector:
+    def collect_category(self, category):
+        raise RuntimeError("source unavailable")
+
+
 def write_config(root: Path, validation_search_url: str = "https://example.com/s?k={query}"):
     config_dir = root / "config"
     config_dir.mkdir()
@@ -92,6 +97,20 @@ def test_run_daily_replaces_existing_csv_rows_for_same_date(tmp_path: Path):
 
     assert len(csv_lines) == 2
     assert [row["product_concept"] for row in rows] == ["compact sink organizer"]
+
+
+def test_run_daily_preserves_same_date_csv_rows_when_collection_fails(tmp_path: Path):
+    write_config(tmp_path)
+
+    run_daily(tmp_path, "2026-06-06", dry_run=False, collector=FakeCollector())
+    report = run_daily(tmp_path, "2026-06-06", dry_run=False, collector=FailingCollector())
+
+    csv_path = tmp_path / "data" / "opportunity-trends.csv"
+    rows = list(csv.DictReader(csv_path.read_text(encoding="utf-8").splitlines()))
+
+    assert "source unavailable" in report
+    assert len(rows) == 1
+    assert rows[0]["product_concept"] == "compact sink organizer"
 
 
 def test_run_daily_records_validation_link_failure(tmp_path: Path):

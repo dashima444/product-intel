@@ -17,6 +17,11 @@ class FakeResponse:
         return self.payload
 
 
+class FailingResponse:
+    def raise_for_status(self):
+        raise RuntimeError("HTTP 503")
+
+
 class FakeSession:
     def __init__(self, payload: dict):
         self.payload = payload
@@ -25,6 +30,19 @@ class FakeSession:
     def get(self, url, headers, params, timeout):
         self.calls.append((url, headers, params, timeout))
         return FakeResponse(self.payload)
+
+
+class DispatchSession:
+    def __init__(self, responses: dict[str, object]):
+        self.responses = responses
+        self.calls = []
+
+    def get(self, url, headers, params, timeout):
+        self.calls.append((url, headers, params, timeout))
+        for subreddit, response in self.responses.items():
+            if f"/r/{subreddit}/" in url:
+                return response
+        raise AssertionError(f"Unexpected URL: {url}")
 
 
 def reddit_config(lookback_hours: int = 48) -> RedditConfig:
@@ -40,6 +58,14 @@ def category() -> CategoryConfig:
         key="home",
         label="Home",
         subreddits=["HomeImprovement"],
+    )
+
+
+def multi_subreddit_category() -> CategoryConfig:
+    return CategoryConfig(
+        key="home",
+        label="Home",
+        subreddits=["HomeImprovement", "CleaningTips"],
     )
 
 
@@ -75,6 +101,25 @@ def test_reddit_collector_maps_listing_to_raw_signal():
     assert signals[0].source_community == "HomeImprovement"
     assert signals[0].source_url.startswith("https://www.reddit.com/r/HomeImprovement")
     assert session.calls[0][1]["User-Agent"] == "test-agent"
+
+
+def test_reddit_collector_continues_when_one_subreddit_fails():
+    session = DispatchSession(
+        {
+            "HomeImprovement": FakeResponse(listing(post(title="successful signal"))),
+            "CleaningTips": FailingResponse(),
+        }
+    )
+    collector = RedditCollector(
+        reddit_config=reddit_config(),
+        session=session,
+        now=datetime(2026, 6, 6, 12, 0, tzinfo=timezone.utc),
+    )
+
+    signals = collector.collect_category(multi_subreddit_category())
+
+    assert [signal.title for signal in signals] == ["successful signal"]
+    assert collector.failures == ["Reddit r/CleaningTips: HTTP 503"]
 
 
 def test_reddit_collector_filters_posts_older_than_lookback():

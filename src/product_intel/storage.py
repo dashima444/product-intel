@@ -57,6 +57,51 @@ def replace_trends_for_date(
             writer.writerow(_to_row(item))
 
 
+def upsert_trends_for_date(
+    csv_path: Path,
+    date: str,
+    opportunities: list[Opportunity],
+) -> None:
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    existing_rows: list[dict[str, str]] = []
+    if csv_path.exists() and csv_path.stat().st_size > 0:
+        with csv_path.open(newline="", encoding="utf-8") as handle:
+            existing_rows = list(csv.DictReader(handle))
+
+    replacement_rows = [_to_row(item) for item in opportunities]
+    replacements_by_key = {_stable_key(row): row for row in replacement_rows}
+    used_keys: set[tuple[object, ...]] = set()
+    rows_to_write: list[dict[str, object]] = []
+
+    for row in existing_rows:
+        row_key = _stable_key(row)
+        if row.get("date") == date and row_key in replacements_by_key:
+            rows_to_write.append(replacements_by_key[row_key])
+            used_keys.add(row_key)
+        else:
+            rows_to_write.append(row)
+
+    for row in replacement_rows:
+        row_key = _stable_key(row)
+        if row_key not in used_keys:
+            rows_to_write.append(row)
+
+    with csv_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows_to_write)
+
+
+def _stable_key(row: dict[str, object]) -> tuple[object, ...]:
+    return (
+        row.get("date", ""),
+        row.get("category", ""),
+        row.get("product_concept", ""),
+        row.get("source_url", ""),
+        row.get("status", ""),
+    )
+
+
 def _to_row(item: Opportunity) -> dict[str, object]:
     return {
         "date": item.date,

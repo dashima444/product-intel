@@ -1,3 +1,4 @@
+import csv
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from product_intel.models import (
     RawSignal,
     ValidationLink,
 )
+import product_intel.storage as storage
 from product_intel.render import render_daily_report
 from product_intel.storage import append_trends, replace_trends_for_date
 
@@ -163,3 +165,31 @@ def test_replace_trends_for_date_preserves_other_dates(tmp_path: Path):
     assert "compact sink organizer" in rows[1]
     assert "replacement sink rack" in rows[2]
     assert "2026-06-06,Home / Organization,compact sink organizer" not in "\n".join(rows)
+
+
+def test_upsert_trends_for_date_preserves_same_date_rows_when_empty(tmp_path: Path):
+    csv_path = tmp_path / "opportunity-trends.csv"
+    append_trends(csv_path, [opportunity("deep_dive")])
+
+    storage.upsert_trends_for_date(csv_path, "2026-06-06", [])
+
+    rows = list(csv.DictReader(csv_path.read_text(encoding="utf-8").splitlines()))
+
+    assert len(rows) == 1
+    assert rows[0]["product_concept"] == "compact sink organizer"
+
+
+def test_upsert_trends_for_date_replaces_matching_stable_key(tmp_path: Path):
+    csv_path = tmp_path / "opportunity-trends.csv"
+    append_trends(csv_path, [opportunity("deep_dive", tiktok_check_keywords=["old keyword"])])
+
+    storage.upsert_trends_for_date(
+        csv_path,
+        "2026-06-06",
+        [opportunity("deep_dive", tiktok_check_keywords=["new keyword"])],
+    )
+
+    rows = list(csv.DictReader(csv_path.read_text(encoding="utf-8").splitlines()))
+
+    assert len(rows) == 1
+    assert rows[0]["tiktok_check_keywords"] == "new keyword"

@@ -9,6 +9,8 @@ The MVP watches English-language demand signals, starts with Reddit automation, 
 
 ## Setup
 
+Requires Python 3.10 or newer.
+
 ```powershell
 cd C:\Users\Administrator\product-intel
 python -m venv .venv

@@ -13,7 +13,7 @@ from product_intel.filtering import filter_signals
 from product_intel.models import CategoryConfig, RawSignal
 from product_intel.render import render_daily_report
 from product_intel.scoring import score_cluster
-from product_intel.storage import replace_trends_for_date
+from product_intel.storage import upsert_trends_for_date
 
 
 class CategoryCollector(Protocol):
@@ -39,6 +39,7 @@ def run_daily(
         except Exception as exc:
             failed_sources.append(f"Reddit {category.label}: {exc}")
             continue
+        failed_sources.extend(getattr(collector, "failures", []))
         filtered = filter_signals(raw_signals, config.keywords)
         for cluster in cluster_signals(filtered):
             opportunity = score_cluster(
@@ -65,7 +66,7 @@ def run_daily(
         reports_dir = project_root / "reports"
         reports_dir.mkdir(parents=True, exist_ok=True)
         (reports_dir / f"{date}-daily-product-intel.md").write_text(report, encoding="utf-8")
-        replace_trends_for_date(
+        upsert_trends_for_date(
             project_root / "data" / "opportunity-trends.csv",
             date,
             opportunities,

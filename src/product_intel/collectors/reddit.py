@@ -24,12 +24,17 @@ class RedditCollector:
         self.reddit_config = reddit_config
         self.session = session or requests.Session()
         self.now = now
+        self.failures: list[str] = []
 
     def collect_category(self, category: CategoryConfig) -> list[RawSignal]:
         signals: list[RawSignal] = []
+        self.failures = []
         cutoff = self._current_time() - timedelta(hours=self.reddit_config.lookback_hours)
         for subreddit in category.subreddits:
-            signals.extend(self._collect_subreddit(category.key, subreddit, cutoff))
+            try:
+                signals.extend(self._collect_subreddit(category.key, subreddit, cutoff))
+            except Exception as exc:
+                self.failures.append(f"Reddit r/{subreddit}: {exc}")
         return signals
 
     def _collect_subreddit(self, category_key: str, subreddit: str, cutoff: datetime) -> list[RawSignal]:
