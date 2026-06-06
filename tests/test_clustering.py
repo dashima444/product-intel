@@ -30,4 +30,31 @@ def test_cluster_signals_groups_similar_product_concepts():
     concepts = sorted(cluster.product_concept for cluster in clusters)
 
     assert concepts == ["camping mug", "compact toiletry pouch"]
-    assert len(clusters[1].signals) >= 1
+    toiletry_cluster = next(
+        cluster for cluster in clusters if cluster.product_concept == "compact toiletry pouch"
+    )
+    assert len(toiletry_cluster.signals) == 2
+
+
+def test_cluster_signals_groups_chain_related_signals():
+    clusters = cluster_signals(
+        [
+            signal("Looking for compact sink organizer"),
+            signal("Recommend sink organizer shelf"),
+            signal("Best organizer shelf rack"),
+        ]
+    )
+
+    sink_cluster = next(
+        cluster for cluster in clusters if cluster.product_concept == "compact sink organizer"
+    )
+
+    assert len(sink_cluster.signals) == 3
+
+
+def test_cluster_signals_prefers_stable_product_concept_tokens():
+    clusters = cluster_signals(
+        [signal("Looking for compact sink organizer for tiny apartment")]
+    )
+
+    assert clusters[0].product_concept == "compact sink organizer"
