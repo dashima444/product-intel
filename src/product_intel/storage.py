@@ -98,7 +98,6 @@ def _stable_key(row: dict[str, object]) -> tuple[object, ...]:
         row.get("category", ""),
         row.get("product_concept", ""),
         row.get("source_url", ""),
-        row.get("status", ""),
     )
 
 

@@ -179,9 +179,9 @@ def test_upsert_trends_for_date_preserves_same_date_rows_when_empty(tmp_path: Pa
     assert rows[0]["product_concept"] == "compact sink organizer"
 
 
-def test_upsert_trends_for_date_replaces_matching_stable_key(tmp_path: Path):
+def test_upsert_trends_for_date_replaces_matching_opportunity_when_status_changes(tmp_path: Path):
     csv_path = tmp_path / "opportunity-trends.csv"
-    append_trends(csv_path, [opportunity("deep_dive", tiktok_check_keywords=["old keyword"])])
+    append_trends(csv_path, [opportunity("observe", tiktok_check_keywords=["old keyword"])])
 
     storage.upsert_trends_for_date(
         csv_path,
@@ -192,4 +192,5 @@ def test_upsert_trends_for_date_replaces_matching_stable_key(tmp_path: Path):
     rows = list(csv.DictReader(csv_path.read_text(encoding="utf-8").splitlines()))
 
     assert len(rows) == 1
+    assert rows[0]["status"] == "deep_dive"
     assert rows[0]["tiktok_check_keywords"] == "new keyword"
