@@ -166,9 +166,6 @@ def _string_list(value: Any, path: str) -> list[str]:
 
 
 def _int(value: Any, path: str) -> int:
-    if isinstance(value, bool):
+    if type(value) is not int:
         raise ConfigError(f"Config value must be an integer: {path}")
-    try:
-        return int(value)
-    except (TypeError, ValueError) as exc:
-        raise ConfigError(f"Config value must be an integer: {path}") from exc
+    return value

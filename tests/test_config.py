@@ -116,6 +116,38 @@ def test_load_config_rejects_non_numeric_reddit_limit(tmp_path: Path):
         load_config(config_dir)
 
 
+def test_load_config_rejects_float_reddit_limit(tmp_path: Path):
+    config_dir = _write_config(
+        tmp_path,
+        sources_overrides={
+            "reddit": {
+                "user_agent": "test-agent",
+                "limit_per_subreddit": 10.9,
+                "lookback_hours": 48,
+            }
+        },
+    )
+
+    with pytest.raises(ConfigError, match="reddit.limit_per_subreddit"):
+        load_config(config_dir)
+
+
+def test_load_config_rejects_boolean_reddit_lookback_hours(tmp_path: Path):
+    config_dir = _write_config(
+        tmp_path,
+        sources_overrides={
+            "reddit": {
+                "user_agent": "test-agent",
+                "limit_per_subreddit": 10,
+                "lookback_hours": True,
+            }
+        },
+    )
+
+    with pytest.raises(ConfigError, match="reddit.lookback_hours"):
+        load_config(config_dir)
+
+
 def test_load_config_rejects_malformed_validation_source_search_url(tmp_path: Path):
     config_dir = _write_config(
         tmp_path,
