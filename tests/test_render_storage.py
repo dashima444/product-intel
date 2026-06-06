@@ -8,7 +8,7 @@ from product_intel.models import (
     ValidationLink,
 )
 from product_intel.render import render_daily_report
-from product_intel.storage import append_trends
+from product_intel.storage import append_trends, replace_trends_for_date
 
 
 def opportunity(
@@ -143,3 +143,23 @@ def test_append_trends_preserves_multi_signal_sources(tmp_path: Path):
 
     assert "CleaningTips|HomeImprovement" in rows[1]
     assert "https://reddit.example/post|https://reddit.example/post-two" in rows[1]
+
+
+def test_replace_trends_for_date_preserves_other_dates(tmp_path: Path):
+    csv_path = tmp_path / "opportunity-trends.csv"
+    old_date = opportunity("deep_dive")
+    old_date.date = "2026-06-05"
+    same_date = opportunity("observe")
+
+    append_trends(csv_path, [old_date, same_date])
+    replacement = opportunity("deep_dive", product_concept="replacement sink rack")
+
+    replace_trends_for_date(csv_path, "2026-06-06", [replacement])
+
+    rows = csv_path.read_text(encoding="utf-8").splitlines()
+
+    assert len(rows) == 3
+    assert "2026-06-05" in rows[1]
+    assert "compact sink organizer" in rows[1]
+    assert "replacement sink rack" in rows[2]
+    assert "2026-06-06,Home / Organization,compact sink organizer" not in "\n".join(rows)

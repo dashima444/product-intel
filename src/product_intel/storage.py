@@ -37,6 +37,26 @@ def append_trends(csv_path: Path, opportunities: list[Opportunity]) -> None:
             writer.writerow(_to_row(item))
 
 
+def replace_trends_for_date(
+    csv_path: Path,
+    date: str,
+    opportunities: list[Opportunity],
+) -> None:
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    kept_rows: list[dict[str, str]] = []
+    if csv_path.exists() and csv_path.stat().st_size > 0:
+        with csv_path.open(newline="", encoding="utf-8") as handle:
+            reader = csv.DictReader(handle)
+            kept_rows = [row for row in reader if row.get("date") != date]
+
+    with csv_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+        writer.writeheader()
+        writer.writerows(kept_rows)
+        for item in opportunities:
+            writer.writerow(_to_row(item))
+
+
 def _to_row(item: Opportunity) -> dict[str, object]:
     return {
         "date": item.date,

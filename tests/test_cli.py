@@ -1,6 +1,9 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
+import csv
+import pytest
+
 from product_intel.cli import run_daily
 from product_intel.models import RawSignal
 
@@ -22,11 +25,11 @@ class FakeCollector:
         ]
 
 
-def write_config(root: Path):
+def write_config(root: Path, validation_search_url: str = "https://example.com/s?k={query}"):
     config_dir = root / "config"
     config_dir.mkdir()
     (config_dir / "sources.yaml").write_text(
-        """
+        f"""
 markets: [US, UK]
 categories:
   home:
@@ -39,10 +42,10 @@ reddit:
 validation_sources:
   amazon:
     label: Amazon
-    search_url: "https://example.com/s?k={query}"
+    search_url: "{validation_search_url}"
   tiktok:
     label: TikTok manual check
-    search_url: "https://tiktok.example/search?q={query}"
+    search_url: "https://tiktok.example/search?q={{query}}"
 """,
         encoding="utf-8",
     )
@@ -64,5 +67,39 @@ def test_run_daily_writes_report_and_csv(tmp_path: Path):
     report = run_daily(tmp_path, "2026-06-06", dry_run=False, collector=FakeCollector())
 
     assert "compact sink organizer" in report
+    assert (tmp_path / "reports" / "2026-06-06-daily-product-intel.md").exists()
+    assert (tmp_path / "data" / "opportunity-trends.csv").exists()
+
+
+@pytest.mark.parametrize("date", ["2026/06/06", "2026-02-30"])
+def test_run_daily_rejects_invalid_date_before_writing(tmp_path: Path, date: str):
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        run_daily(tmp_path, date, dry_run=False, collector=FakeCollector())
+
+    assert not (tmp_path / "reports").exists()
+    assert not (tmp_path / "data").exists()
+
+
+def test_run_daily_replaces_existing_csv_rows_for_same_date(tmp_path: Path):
+    write_config(tmp_path)
+
+    run_daily(tmp_path, "2026-06-06", dry_run=False, collector=FakeCollector())
+    run_daily(tmp_path, "2026-06-06", dry_run=False, collector=FakeCollector())
+
+    csv_path = tmp_path / "data" / "opportunity-trends.csv"
+    csv_lines = csv_path.read_text(encoding="utf-8").splitlines()
+    rows = list(csv.DictReader(csv_lines))
+
+    assert len(csv_lines) == 2
+    assert [row["product_concept"] for row in rows] == ["compact sink organizer"]
+
+
+def test_run_daily_records_validation_link_failure(tmp_path: Path):
+    write_config(tmp_path, validation_search_url="https://example.com/s")
+
+    report = run_daily(tmp_path, "2026-06-06", dry_run=False, collector=FakeCollector())
+
+    assert "compact sink organizer" in report
+    assert "Validation source amazon search_url must include {query}." in report
     assert (tmp_path / "reports" / "2026-06-06-daily-product-intel.md").exists()
     assert (tmp_path / "data" / "opportunity-trends.csv").exists()
