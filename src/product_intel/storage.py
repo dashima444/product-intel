@@ -28,7 +28,7 @@ CSV_FIELDS = [
 
 def append_trends(csv_path: Path, opportunities: list[Opportunity]) -> None:
     csv_path.parent.mkdir(parents=True, exist_ok=True)
-    write_header = not csv_path.exists()
+    write_header = not csv_path.exists() or csv_path.stat().st_size == 0
     with csv_path.open("a", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
         if write_header:
@@ -38,15 +38,14 @@ def append_trends(csv_path: Path, opportunities: list[Opportunity]) -> None:
 
 
 def _to_row(item: Opportunity) -> dict[str, object]:
-    first_signal = item.signals[0] if item.signals else None
     return {
         "date": item.date,
         "category": item.category,
         "product_concept": item.product_concept,
         "target_markets": "|".join(item.target_markets),
-        "source_platform": first_signal.source_platform if first_signal else "",
-        "source_community": first_signal.source_community if first_signal else "",
-        "source_url": first_signal.source_url if first_signal else "",
+        "source_platform": "|".join(signal.source_platform for signal in item.signals),
+        "source_community": "|".join(signal.source_community for signal in item.signals),
+        "source_url": "|".join(signal.source_url for signal in item.signals),
         "signal_type": item.signal_type,
         "evidence_summary": item.evidence_summary,
         "content_breakout_score": item.score.content_breakout_score,

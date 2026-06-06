@@ -24,10 +24,10 @@ def render_daily_report(
     lines.extend(_render_items(top) if top else ["No top opportunities today.", ""])
 
     lines.extend(["## Watchlist", ""])
-    lines.extend(_render_items(watchlist) if watchlist else ["No watchlist items today.", ""])
+    lines.extend([_stored_summary(len(watchlist), "watchlist item"), ""] if watchlist else ["No watchlist items today.", ""])
 
     lines.extend(["## Rejected Signals", ""])
-    lines.extend(_render_items(rejected) if rejected else ["No rejected signals today.", ""])
+    lines.extend([_stored_summary(len(rejected), "rejected signal"), ""] if rejected else ["No rejected signals today.", ""])
 
     keywords = sorted({kw for item in opportunities for kw in item.tiktok_check_keywords})
     lines.extend(["## TikTok Manual Check Keywords", ""])
@@ -61,6 +61,11 @@ def _render_items(items: list[Opportunity]) -> list[str]:
             ]
         )
     return lines
+
+
+def _stored_summary(count: int, label: str) -> str:
+    noun = label if count == 1 else f"{label}s"
+    return f"{count} {noun} stored in CSV."
 
 
 def _evidence_links(item: Opportunity) -> str:
