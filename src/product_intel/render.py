@@ -29,7 +29,7 @@ def render_daily_report(
     lines.extend(["## Rejected Signals", ""])
     lines.extend([_stored_summary(len(rejected), "rejected signal"), ""] if rejected else ["No rejected signals today.", ""])
 
-    keywords = sorted({kw for item in opportunities for kw in item.tiktok_check_keywords})
+    keywords = sorted({kw for item in top for kw in item.tiktok_check_keywords})
     lines.extend(["## TikTok Manual Check Keywords", ""])
     lines.extend([f"- {keyword}" for keyword in keywords] if keywords else ["No TikTok checks today."])
     lines.append("")

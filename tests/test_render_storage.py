@@ -15,6 +15,7 @@ def opportunity(
     status: str = "deep_dive",
     product_concept: str = "compact sink organizer",
     signals: list[RawSignal] | None = None,
+    tiktok_check_keywords: list[str] | None = None,
 ) -> Opportunity:
     signal = RawSignal(
         source_platform="reddit",
@@ -39,7 +40,7 @@ def opportunity(
         risk_tags=[],
         status=status,
         next_action="Check TikTok manually.",
-        tiktok_check_keywords=["compact sink organizer"],
+        tiktok_check_keywords=tiktok_check_keywords or ["compact sink organizer"],
         validation_links=[
             ValidationLink("amazon", "Amazon", "https://example.com/s?k=compact+sink+organizer")
         ],
@@ -50,9 +51,21 @@ def test_render_daily_report_renders_only_top_opportunity_details():
     report = render_daily_report(
         "2026-06-06",
         [
-            opportunity("deep_dive", product_concept="deep dive organizer"),
-            opportunity("observe", product_concept="watchlist rack"),
-            opportunity("reject", product_concept="rejected shelf"),
+            opportunity(
+                "deep_dive",
+                product_concept="deep dive organizer",
+                tiktok_check_keywords=["deep dive tiktok check"],
+            ),
+            opportunity(
+                "observe",
+                product_concept="watchlist rack",
+                tiktok_check_keywords=["observe tiktok check"],
+            ),
+            opportunity(
+                "reject",
+                product_concept="rejected shelf",
+                tiktok_check_keywords=["reject tiktok check"],
+            ),
         ],
         failed_sources=["Product Hunt"],
     )
@@ -65,6 +78,9 @@ def test_render_daily_report_renders_only_top_opportunity_details():
     assert "### 1. deep dive organizer" in report
     assert "watchlist rack" not in report
     assert "rejected shelf" not in report
+    assert "deep dive tiktok check" in report
+    assert "observe tiktok check" not in report
+    assert "reject tiktok check" not in report
     assert "1 watchlist item stored in CSV." in report
     assert "1 rejected signal stored in CSV." in report
 
