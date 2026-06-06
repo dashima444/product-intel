@@ -1,0 +1,49 @@
+markets:
+  - US
+  - CA
+  - UK
+  - AU
+
+categories:
+  home:
+    label: "Home / Organization / Cleaning"
+    subreddits:
+      - HomeImprovement
+      - CleaningTips
+      - organization
+      - Declutter
+      - DIY
+      - BuyItForLife
+      - Frugal
+  travel_outdoor_edc:
+    label: "Travel / Outdoor / EDC"
+    subreddits:
+      - onebag
+      - ManyBaggers
+      - CampingGear
+      - Ultralight
+      - EDC
+      - TravelHacks
+      - backpacking
+
+reddit:
+  user_agent: "product-intel-mvp/0.1 by local-researcher"
+  limit_per_subreddit: 25
+  lookback_hours: 48
+
+validation_sources:
+  amazon:
+    label: "Amazon"
+    search_url: "https://www.amazon.com/s?k={query}"
+  youtube:
+    label: "YouTube"
+    search_url: "https://www.youtube.com/results?search_query={query}"
+  product_hunt:
+    label: "Product Hunt"
+    search_url: "https://www.producthunt.com/search?q={query}"
+  kickstarter:
+    label: "Kickstarter"
+    search_url: "https://www.kickstarter.com/discover/advanced?term={query}"
+  tiktok:
+    label: "TikTok manual check"
+    search_url: "https://www.tiktok.com/search?q={query}"
