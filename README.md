@@ -34,6 +34,28 @@ product-intel run --date 2026-06-06 --dry-run
 
 Reddit is the first automated source. Amazon, YouTube, Product Hunt, Kickstarter, and TikTok are included as manual validation links for each opportunity so the first version stays stable and beginner-friendly.
 
+## Manual Signals
+
+If Reddit blocks collection or you want to research other sources first, copy `data/manual-signals.example.csv` to `data/manual-signals.csv` and add rows from YouTube, Product Hunt, Kickstarter, Amazon, or other public pages.
+
+Required columns:
+
+```csv
+category_key,source_platform,source_community,source_url,title,body,score,comments_count,created_at
+```
+
+Supported `category_key` values in the default config:
+
+- `home`
+- `travel_outdoor_edc`
+
+Example run:
+
+```powershell
+Copy-Item data\manual-signals.example.csv data\manual-signals.csv
+product-intel run --date 2026-06-07 --project-root .
+```
+
 ## Current Limitations
 
 - Reddit is the only automated source in the MVP.

@@ -122,3 +122,32 @@ def test_run_daily_records_validation_link_failure(tmp_path: Path):
     assert "Validation source amazon search_url must include {query}." in report
     assert (tmp_path / "reports" / "2026-06-06-daily-product-intel.md").exists()
     assert (tmp_path / "data" / "opportunity-trends.csv").exists()
+
+
+def test_run_daily_uses_manual_signals_when_reddit_fails(tmp_path: Path):
+    write_config(tmp_path)
+    manual_csv = tmp_path / "data" / "manual-signals.csv"
+    manual_csv.parent.mkdir(exist_ok=True)
+    manual_csv.write_text(
+        "\n".join(
+            [
+                "category_key,source_platform,source_community,source_url,title,body,score,comments_count,created_at",
+                "home,YouTube,yt-search,https://youtube.example/v1,Looking for compact sink organizer,Need something easy to clean,12,6,2026-06-07T08:30:00+00:00",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    report = run_daily(tmp_path, "2026-06-07", dry_run=False, collector=FailingCollector())
+
+    assert "source unavailable" in report
+    assert "compact sink organizer" in report
+    rows = list(
+        csv.DictReader(
+            (tmp_path / "data" / "opportunity-trends.csv")
+            .read_text(encoding="utf-8")
+            .splitlines()
+        )
+    )
+    assert rows[0]["source_platform"] == "YouTube"
+    assert rows[0]["product_concept"] == "compact sink organizer"

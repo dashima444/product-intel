@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Protocol
 
 from product_intel.clustering import cluster_signals
+from product_intel.collectors.manual_file import ManualFileCollector
 from product_intel.collectors.manual_sources import ValidationLinkError, build_validation_links
 from product_intel.collectors.reddit import RedditCollector
 from product_intel.config import load_config
@@ -30,16 +31,19 @@ def run_daily(
     date = _validate_date(date)
     config = load_config(project_root / "config")
     collector = collector or RedditCollector(config.reddit)
+    manual_collector = ManualFileCollector(project_root)
     failed_sources: list[str] = []
     opportunities = []
 
     for category in config.categories.values():
+        raw_signals: list[RawSignal] = []
         try:
-            raw_signals = collector.collect_category(category)
+            raw_signals.extend(collector.collect_category(category))
         except Exception as exc:
             failed_sources.append(f"Reddit {category.label}: {exc}")
-            continue
         failed_sources.extend(getattr(collector, "failures", []))
+        raw_signals.extend(manual_collector.collect_category(category))
+        failed_sources.extend(manual_collector.failures)
         filtered = filter_signals(raw_signals, config.keywords)
         for cluster in cluster_signals(filtered):
             opportunity = score_cluster(
