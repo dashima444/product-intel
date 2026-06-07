@@ -1,0 +1,64 @@
+demand:
+  - looking for
+  - recommend
+  - recommendation
+  - alternative
+  - worth it
+  - annoying
+  - hate
+  - problem with
+  - best way to
+  - need help
+  - compact
+  - lightweight
+  - easy to clean
+  - space saving
+
+content_breakout:
+  - before and after
+  - organizer
+  - foldable
+  - compact
+  - portable
+  - lightweight
+  - easy to clean
+  - quick setup
+  - travel size
+  - declutter
+
+risk:
+  - medicine
+  - medical
+  - cure
+  - treat
+  - supplement
+  - baby safety
+  - car seat
+  - copyrighted
+  - trademark
+  - replica
+  - fragile
+  - battery
+
+category_terms:
+  home:
+    - cleaning
+    - storage
+    - organizer
+    - sink
+    - kitchen
+    - closet
+    - declutter
+    - space saving
+    - laundry
+  travel_outdoor_edc:
+    - backpack
+    - pouch
+    - packing
+    - camping
+    - hiking
+    - ultralight
+    - edc
+    - travel
+    - compact
+    - portable
